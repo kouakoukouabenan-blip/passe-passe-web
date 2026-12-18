@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#14101b">
+<title>Passe-passe</title>
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Passe-passe">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/icons.js"></script>
+<script src="js/core.js"></script>
+<script src="data/mots.js"></script>
+<script src="data/questions.js"></script>
+<script src="data/savoir.js"></script>
+<!--GAMES-->
+<script src="js/games/01-imposteur.js"></script>
+<script src="js/games/02-devine.js"></script>
+<script src="js/games/03-bombe.js"></script>
+<script src="js/games/04-quidenous.js"></script>
+<script src="js/games/05-actionverite.js"></script>
+<script src="js/games/06-dessin.js"></script>
+<script src="js/games/07-loupgarou.js"></script>
+<script src="js/games/08-grin.js"></script>
+<script src="js/games/09-motinterdit.js"></script>
+<script src="js/games/10-mime.js"></script>
+<script src="js/games/11-chacun.js"></script>
+<script src="js/games/12-proverbe.js"></script>
+<script src="js/games/13-juge.js"></script>
+<script src="js/games/14-espions.js"></script>
+<script src="js/games/15-reflexe.js"></script>
+<script src="js/games/16-fauxtemoin.js"></script>
+<script>App.boot();
+if (!App.native && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
