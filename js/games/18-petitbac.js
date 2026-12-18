@@ -9,17 +9,17 @@
   App.register({
     id: 'petitbac', nom: 'Le Petit Bac', couleur: C, icone: 'spell-check', cats: ['savoir'],
     resume: 'Une lettre, un mot par catégorie, avant la fin du chrono.',
-    accroche: 'On tire une lettre. Avant la fin du chrono, trouve un prénom de fille, un prénom de garçon, une ville, un pays, un animal, un arbre… qui commencent par cette lettre. Le maître de jeu valide et compte les points.',
+    accroche: 'On tire une lettre. Avant la fin du chrono, trouve un prénom de fille, un prénom de garçon, une ville, un pays, un animal, un arbre… qui commencent par cette lettre. Chacun dit ses mots, le maître de jeu touche OK ou Pas OK, l’appli compte les points.',
     joueurs: [2, 12], duree: '10 à 20 min',
     regles: [
       'Choisissez un maître de jeu : il valide les réponses. Il peut aussi jouer, ou seulement arbitrer.',
       'À chaque manche, l’appli tire une lettre au sort. Exemple avec A : Aya, Amani, Abidjan, Angola, antilope, acajou.',
-      'Sur le téléphone : chacun écrit ses mots en secret, puis passe le téléphone. À l’oral : chacun écrit sur papier, puis lit ses mots.',
-      'Le maître de jeu valide chaque mot. Mot juste et unique : 2 points. Mot juste que quelqu’un d’autre a aussi : 1 point.',
+      'À voix haute (par défaut) : personne n’écrit dans l’appli. Quand le chrono s’arrête, chacun dit ses mots, et le maître de jeu touche OK ou Pas OK pour chaque mot. Chaque mot OK rapporte 1 point.',
+      'Sur le téléphone : chacun écrit ses mots en secret, puis passe le téléphone. Mot juste et unique : 2 points. Mot juste que quelqu’un d’autre a aussi : 1 point.',
       'Après la dernière manche, le plus gros total gagne.',
     ],
     options: [
-      { id: 'mode', label: 'Réponses', def: 'tel', values: [{ v: 'tel', label: 'Sur le téléphone' }, { v: 'oral', label: 'Sur papier, à l’oral' }] },
+      { id: 'mode', label: 'Réponses', def: 'voix', values: [{ v: 'voix', label: 'À voix haute, le maître valide' }, { v: 'tel', label: 'Écrites sur le téléphone' }] },
       { id: 'temps', label: 'Chrono', def: 90, values: [{ v: 60, label: '1 min' }, { v: 90, label: '1 min 30' }, { v: 120, label: '2 min' }, { v: 180, label: '3 min' }] },
       { id: 'manches', label: 'Manches', def: 3, values: [{ v: 3, label: '3' }, { v: 5, label: '5' }, { v: 8, label: '8' }] },
       { id: 'lettres', label: 'Lettres difficiles (K, Q, W, X, Y, Z)', def: 'non', values: [{ v: 'non', label: 'Non' }, { v: 'oui', label: 'Oui' }] },
@@ -55,6 +55,11 @@
   .bac-oral .item .pts{display:flex;align-items:center;gap:8px;margin-left:auto}
   .bac-oral .item .pts b{font-family:var(--disp);font-size:24px;min-width:34px;text-align:center}
   .bac-oral .rbtn{background:var(--card2)}
+  .bac-vx{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:9px 10px 9px 12px;margin-bottom:8px}
+  .bac-vx .tx{flex:1;min-width:0;font-weight:700;font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bac-vx button{flex:none;display:flex;align-items:center;gap:5px;height:44px;padding:0 13px;border-radius:12px;border:0;background:var(--card2);color:var(--tx2);font:inherit;font-weight:700;font-size:15px}
+  .bac-vx button.y.on{background:#2ec27e;color:#06240f}
+  .bac-vx button.n.on{background:#e5484d;color:#fff}
   `);
 
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -136,15 +141,20 @@
     });
   }
 
-  // Mode oral : le maître donne les points de chacun
-  function oralScores(L, P, master, m, M) {
+  // Mode à voix haute : chacun dit ses mots, le maître touche OK ou Pas OK pour chaque mot
+  function voiceReview(L, cats, P, master) {
     return new Promise((res) => {
-      const pts = P.map(() => 0);
-      const render = () => App.screen({ color: C, title: `Points de la lettre ${L}`, sub: master ? `${master} compte les points` : 'Comptez ensemble', body: `<p class="muted" style="margin:0 2px 12px">Chacun lit ses mots. 2 points par mot juste et unique, 1 point si quelqu’un a le même.</p><div class="list bac-oral">${P.map((p, i) => `<div class="item">${App.avatar(p)}<span class="tx"><b>${App.esc(p)}</b></span><span class="pts"><button class="rbtn" data-act="dn" data-arg="${i}" aria-label="Moins">${App.icon('minus', 18)}</button><b>${pts[i]}</b><button class="rbtn" data-act="up" data-arg="${i}" aria-label="Plus">${App.icon('plus', 18)}</button></span></div>`).join('')}</div>`, footer: App.btn('Valider les points', 'ok', { cls: 'primary huge wide', icon: 'check' }) }, {
-        up: (i) => { pts[+i]++; App.sfx('tap'); render(); },
-        dn: (i) => { pts[+i] = Math.max(0, pts[+i] - 1); App.sfx('tap'); render(); },
-        ok: () => res(pts),
-      });
+      const ok = cats.map(() => P.map(() => null));
+      let c = 0;
+      const render = () => {
+        const rows = P.map((p, i) => { const v = ok[c][i]; return `<div class="bac-vx">${App.avatar(p)}<span class="tx">${App.esc(p)}</span><button class="y ${v === true ? 'on' : ''}" data-act="set" data-arg="${i}:1">${App.icon('check', 18)}OK</button><button class="n ${v === false ? 'on' : ''}" data-act="set" data-arg="${i}:0">${App.icon('x', 18)}Pas OK</button></div>`; }).join('');
+        const left = ok[c].filter((v) => v === null).length;
+        App.screen({ color: C, title: `Lettre ${L} · ${cats[c]}`, sub: master ? `${master} valide` : 'Validez ensemble', body: `<div class="bac-prog">${cats.map((_, k) => `<i class="${k <= c ? 'on' : ''}"></i>`).join('')}</div><p class="muted" style="margin:0 2px 12px">Chacun dit son mot pour « ${App.esc(cats[c])} ». OK = 1 point. Sans réponse, c’est Pas OK.</p>${rows}`, footer: (c > 0 ? App.btn('Retour', 'prev', { cls: 'ghost', icon: 'arrow-left' }) : '') + App.btn(c < cats.length - 1 ? (left ? 'Suivante' : 'Catégorie suivante') : 'Voir les points', 'next', { cls: 'primary', icon: c < cats.length - 1 ? 'chevron-right' : 'check' }) }, {
+          set: (a) => { const [i, v] = a.split(':'); ok[c][+i] = ok[c][+i] === !!+v ? null : !!+v; App.sfx(+v ? 'tap' : 'skip'); render(); },
+          prev: () => { c--; render(); },
+          next: () => { if (c < cats.length - 1) { c++; render(); } else res(ok); },
+        });
+      };
       render();
     });
   }
@@ -152,7 +162,7 @@
   function chrono(L, secs, m, M) {
     return new Promise((res) => {
       let done = false;
-      const el = App.screen({ color: C, title: `Manche ${m} sur ${M}`, sub: 'Écrivez sur papier', center: true, body: `<div class="center"><div class="bac-letter">${L}</div><div id="tm" style="margin-top:26px"></div><p class="muted mt">Un mot par catégorie, qui commence par ${L}.</p></div>`, footer: App.btn('Stop, on a fini', 'ok', { cls: 'primary huge wide', icon: 'hand' }) }, { ok: () => end() });
+      const el = App.screen({ color: C, title: `Manche ${m} sur ${M}`, sub: 'Cherchez vos mots', center: true, body: `<div class="center"><div class="bac-letter">${L}</div><div id="tm" style="margin-top:26px"></div><p class="muted mt">Un mot par catégorie, qui commence par ${L}. Au stop, chacun dit ses mots.</p></div>`, footer: App.btn('Stop, on a fini', 'ok', { cls: 'primary huge wide', icon: 'hand' }) }, { ok: () => end() });
       const t = App.timer(el.q('#tm'), secs, { onEnd: () => end() });
       function end() { if (done) return; done = true; t.stop(); res(); }
     });
@@ -165,7 +175,7 @@
     const master = await App.choose({ color: C, title: 'Le maître de jeu', sub: 'Il valide les réponses', items: [{ v: NONE, label: 'Personne, on valide ensemble', icon: 'users' }].concat(all.map((p) => ({ v: p, label: p, avatar: p }))) });
     let joue = true;
     if (master !== NONE) {
-      joue = await App.choose({ color: C, title: master, sub: 'Le maître de jeu', items: [{ v: true, label: 'Joue aussi', sub: 'Il écrit ses mots comme les autres', icon: 'pencil-line' }, { v: false, label: 'Arbitre seulement', sub: 'Il ne fait que valider', icon: 'gavel' }] });
+      joue = await App.choose({ color: C, title: master, sub: 'Le maître de jeu', items: [{ v: true, label: 'Joue aussi', sub: 'Il cherche ses mots comme les autres', icon: 'pencil-line' }, { v: false, label: 'Arbitre seulement', sub: 'Il ne fait que valider', icon: 'gavel' }] });
     }
     const M = master !== NONE ? master : '';
     const P = joue || !M ? all.slice() : all.filter((p) => p !== M);
@@ -175,11 +185,10 @@
       let pool = pool0.filter((l) => !used.includes(l)); if (!pool.length) { used = []; pool = pool0; }
       const L = await drawLetter(pool, m, o.manches); used.push(L);
       let gains = {};
-      if (o.mode === 'oral') {
+      if (o.mode !== 'tel') {
         await chrono(L, o.temps, m, o.manches);
-        if (M) await App.pass(M, { color: C, note: 'Pour compter les points' });
-        const pts = await oralScores(L, P, M, m, o.manches);
-        P.forEach((p, i) => (gains[p] = pts[i]));
+        const ok = await voiceReview(L, cats, P, M);
+        P.forEach((p, i) => (gains[p] = cats.reduce((a, _, c) => a + (ok[c][i] ? 1 : 0), 0)));
       } else {
         const ans = {};
         for (let i = 0; i < P.length; i++) {

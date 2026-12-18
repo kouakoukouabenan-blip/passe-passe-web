@@ -312,7 +312,7 @@
   App.openGame = function (id) {
     const g = App.games.find((x) => x.id === id); if (!g) return;
     App.game = null; App.color = g.couleur;
-    const np = g.joueurs ? (g.joueurs[1] >= 30 ? `${g.joueurs[0]} joueurs et +` : `${g.joueurs[0]} à ${g.joueurs[1]} joueurs`) : '';
+    const np = g.joueurs ? (g.joueurs[1] >= 30 ? `${g.joueurs[0]} joueurs et +` : g.joueurs[0] === g.joueurs[1] ? `${g.joueurs[0]} joueurs` : `${g.joueurs[0]} à ${g.joueurs[1]} joueurs`) : '';
     App.screen({ color: g.couleur, back: () => App.home(), title: '', body: `<div class="hero"><div class="ib">${App.icon(g.icone, 32)}</div><h1>${App.esc(g.nom)}</h1><p>${App.esc(g.accroche || g.resume)}</p><div class="meta">${np ? `<span class="pill">${App.icon('users', 15)}${np}</span>` : ''}${g.equipes ? `<span class="pill">${App.icon('swords', 15)}En équipes</span>` : ''}${g.solo ? `<span class="pill">${App.icon('user', 15)}Solo aussi</span>` : ''}${g.duree ? `<span class="pill">${App.icon('timer', 15)}${App.esc(g.duree)}</span>` : ''}</div></div><div class="sect">Comment on joue</div><ol class="rules">${(g.regles || []).map((r) => `<li><span>${App.esc(r)}</span></li>`).join('')}</ol>${g.solo ? `<div class="sect">Défi solo</div><div class="card solo-card">${App.icon('user', 22)}<div><p>${App.esc(g.solo.texte)}</p>${S.records[g.id] != null ? `<p class="rec">${App.icon('trophy', 15)}Ton record : <b>${App.esc(g.solo.fmt(S.records[g.id]))}</b></p>` : ''}</div></div>` : ''}`, footer: g.solo ? `${App.btn('Solo', 'solo', { cls: 'ghost', icon: 'user' })}${App.btn('En groupe', 'play', { cls: 'primary', icon: 'users' })}` : App.btn('Jouer', 'play', { cls: 'primary huge wide', icon: 'play' }) }, { play: () => App.setupGame(g), solo: () => App.startSolo(g) });
   };
 
@@ -424,7 +424,7 @@
   };
 
   /* ======================= accueil ======================= */
-  const CATS = [{ id: 'tous', nom: 'Tous' }, { id: 'bluff', nom: 'Bluff' }, { id: 'equipes', nom: 'En équipes' }, { id: 'ambiance', nom: 'Ambiance' }, { id: 'creatif', nom: 'Créatif' }, { id: 'savoir', nom: 'Savoir' }, { id: 'solo', nom: 'Solo' }];
+  const CATS = [{ id: 'tous', nom: 'Tous' }, { id: 'bluff', nom: 'Bluff' }, { id: 'equipes', nom: 'En équipes' }, { id: 'ambiance', nom: 'Ambiance' }, { id: 'plateau', nom: 'Plateau' }, { id: 'creatif', nom: 'Créatif' }, { id: 'savoir', nom: 'Savoir' }, { id: 'solo', nom: 'Solo' }];
   let curCat = 'tous';
   function iosHint() {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -437,7 +437,7 @@
     const list = App.games.filter((g) => curCat === 'tous' || (curCat === 'solo' ? !!g.solo : (g.cats || []).includes(curCat)));
     const ps = S.players;
     const faces = ps.slice(0, 4).map((p) => App.avatar(p, 32)).join('');
-    const tiles = list.map((g) => { const i = App.games.indexOf(g) + 1; return `<button class="tile" data-act="open" data-arg="${g.id}" style="${App.colorVars(g.couleur)}"><span class="num">${String(i).padStart(2, '0')}</span><span class="ib">${App.icon(g.icone, 24)}</span><h3>${App.esc(g.nom)}</h3><p>${App.esc(g.resume)}</p><span class="np">${App.icon('users', 14)}${g.joueurs[0]}${g.joueurs[1] >= 30 ? '+' : '–' + g.joueurs[1]}</span></button>`; }).join('');
+    const tiles = list.map((g) => { const i = App.games.indexOf(g) + 1; return `<button class="tile" data-act="open" data-arg="${g.id}" style="${App.colorVars(g.couleur)}"><span class="num">${String(i).padStart(2, '0')}</span><span class="ib">${App.icon(g.icone, 24)}</span><h3>${App.esc(g.nom)}</h3><p>${App.esc(g.resume)}</p><span class="np">${App.icon('users', 14)}${g.joueurs[0]}${g.joueurs[1] >= 30 ? '+' : g.joueurs[1] === g.joueurs[0] ? '' : '–' + g.joueurs[1]}</span></button>`; }).join('');
     App.screen({ cls: 'home', back: false, color: '#ff8a2a', title: '', right: '', body: `<div class="bar" style="padding:calc(8px + var(--safe-t)) 2px 14px;min-height:0"><div class="tt"><div class="brand">Passe<span>-</span>passe</div><div class="tagline">${App.games.length} jeux entre amis, un seul téléphone</div></div><button class="rbtn" data-act="share" aria-label="Partager l’appli">${App.icon('share-2', 21)}</button><button class="rbtn" data-act="settings" aria-label="Réglages">${App.icon('settings', 22)}</button></div>${iosHint()}<button class="pbar" data-act="players" style="width:100%;text-align:left"><span class="faces">${faces || `<span class="av" style="background:var(--card2);color:var(--orange)">${App.icon('user-plus', 18)}</span>`}</span><span class="lbl"><b>${ps.length ? `${ps.length} joueur${ps.length > 1 ? 's' : ''}` : 'Ajoute les joueurs'}</b><small>${ps.length ? App.esc(ps.slice(0, 5).join(', ') + (ps.length > 5 ? '…' : '')) : 'Les prénoms servent dans tous les jeux'}</small></span>${App.icon('chevron-right', 20, 'dim')}</button><div class="chips">${CATS.map((c) => `<button class="chip ${c.id === curCat ? 'on' : ''}" data-act="cat" data-arg="${c.id}">${c.nom}</button>`).join('')}</div><div class="grid">${tiles}</div><p class="credit">Passe-passe · Donatien Kouabenan · ATIKAN</p>`, noBar: true }, {
       open: (id) => App.openGame(id),
       cat: (c) => { curCat = c; App.home(); },
@@ -480,7 +480,7 @@
   /** Ajoute une feuille de style propre à un jeu (appelée une fois au chargement du fichier du jeu). */
   App.css = (txt) => { const st = document.createElement('style'); st.textContent = txt; document.head.appendChild(st); };
 
-  App.VERSION = '1.4';
+  App.VERSION = '1.5';
   App.LIEN = 'https://kouakoukouabenan-blip.github.io/passe-passe-web/';
 
   /* ======================= démarrage ======================= */

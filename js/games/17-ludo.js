@@ -40,7 +40,7 @@
   const END = 56; // progression : -1 au camp, 0..50 sur le parcours, 51..55 couloir, 56 arrivé
 
   App.register({
-    id: 'ludo', nom: 'Ludo', couleur: C, icone: 'dice-5', cats: ['ambiance'],
+    id: 'ludo', nom: 'Ludo', couleur: C, icone: 'dice-5', cats: ['plateau', 'ambiance'],
     resume: 'Le grand classique : sors tes pions, fais le tour, rentre à la maison.',
     accroche: 'Le jeu de plateau de toujours, sur le téléphone posé au milieu. Lance le dé en 3D, sors tes pions avec un 6, mange ceux des autres et ramène les tiens à la maison.',
     joueurs: [2, 4], duree: '15 à 30 min',
@@ -72,11 +72,12 @@
   .ludo-pawn .ring{opacity:0}
   .ludo-pawn.can .ring{opacity:1;animation:ludoRing .8s ease-in-out infinite alternate}
   @keyframes ludoRing{from{stroke-width:.06}to{stroke-width:.16}}
-  .ludo-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,calc(100vh - 330px),58vh);margin:0 auto}
+  .ludo-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:min(100%,calc(100vh - 330px),58vh);margin:0 auto}
   .ludo-row.top{margin-bottom:10px}
   .ludo-row.bot{margin-top:10px}
-  .ludo-seat{display:flex;align-items:center;gap:6px;min-height:92px;background:var(--card);border-radius:18px;padding:8px 8px 8px 12px;border:2px solid transparent;opacity:.4;transition:opacity .2s,border-color .2s}
+  .ludo-seat{min-width:0;display:flex;align-items:center;gap:6px;min-height:92px;background:var(--card);border-radius:18px;padding:8px 8px 8px 12px;border:2px solid transparent;opacity:.4;transition:opacity .2s,border-color .2s}
   .ludo-row.top .ludo-seat{transform:rotate(180deg)}
+  .ludo.flat .ludo-row.top .ludo-seat{transform:none}
   .ludo-seat.on{opacity:1;border-color:var(--sc)}
   .ludo-seat.free{visibility:hidden}
   .ludo-who{flex:1;min-width:0}
@@ -159,7 +160,7 @@
         return `<div class="ludo-seat" id="ls${camp}" style="--sc:${CAMPS[camp].c}"><div class="ludo-who"><b><i></i>${App.esc(PL[i].nom)}</b><small id="lm${camp}"></small></div><div class="ludo-dslot" id="ld${camp}"></div></div>`;
       };
       const el = App.screen({
-        color: C, cls: 'ludo', title: o.title || 'Ludo', sub: 'Le dé roule devant le joueur',
+        color: C, cls: `ludo ${o.flat ? 'flat' : ''}`, title: o.title || 'Ludo', sub: 'Le dé roule devant le joueur',
         body: `<div class="ludo-row top">${seatHtml(0)}${seatHtml(1)}</div><div class="ludo-board"><svg viewBox="0 0 15 15" id="lsvg">${boardSvg(seats)}<g id="lpawns">${pawns.map((p, i) => `<g class="ludo-pawn" data-act="pawn" data-arg="${i}" id="lp${i}"><circle class="ring" r=".52" fill="none" stroke="#1d1820"/><circle r=".4" cy=".07" fill="rgba(0,0,0,.28)"/><circle r=".38" fill="${CAMPS[p.camp].c}" stroke="#fff" stroke-width=".09"/><circle r=".17" fill="${CAMPS[p.camp].d}" opacity=".55"/></g>`).join('')}</g></svg></div><div class="ludo-row bot">${seatHtml(3)}${seatHtml(2)}</div><div hidden id="lstash">${diceHtml()}</div>`,
       }, {
         roll: () => { if (phase === 'roll' && !PL[cur].bot) roll(); },
@@ -337,12 +338,13 @@
 
   async function solo() {
     const players = [
-      { nom: 'Toi', camp: 0, bot: false },
-      { nom: 'Ordinateur 1', camp: 1, bot: true },
-      { nom: 'Ordinateur 2', camp: 2, bot: true },
-      { nom: 'Ordinateur 3', camp: 3, bot: true },
+      // Ton camp est en bas à gauche, devant toi ; tout se lit à l'endroit
+      { nom: 'Toi', camp: 3, bot: false },
+      { nom: 'Ordinateur 1', camp: 0, bot: true },
+      { nom: 'Ordinateur 2', camp: 1, bot: true },
+      { nom: 'Ordinateur 3', camp: 2, bot: true },
     ];
-    const r = await game({ players, pions: 4, title: 'Ludo · solo' });
+    const r = await game({ players, pions: 4, title: 'Ludo · solo', flat: true });
     const won = r.winner === 0;
     App.soloResult({
       valeur: won ? r.turns : null, valide: won,
