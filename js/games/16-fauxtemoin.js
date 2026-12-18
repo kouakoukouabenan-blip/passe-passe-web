@@ -107,6 +107,7 @@
       }
 
       // Révélation
+      await App.suspense({ color: C, title: 'Le mensonge était…', text: 'Le mensonge était…' });
       let fooled = 0;
       others.forEach((p) => { if (votes[p] === lie) score[p] += 1; else fooled++; });
       score[w] += fooled;

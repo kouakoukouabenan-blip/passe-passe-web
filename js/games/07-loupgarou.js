@@ -112,8 +112,10 @@
     let night = 0; let winner = null;
     while (!winner) {
       night++;
-      App.sfx('night');
+      const howl = App.hasSound('loup') && App.S.settings.sound;
+      App.sfx(howl ? 'loup' : 'night');
       nightScr(`Nuit ${night}`, 'Le village s’endort. Tout le monde ferme les yeux.');
+      if (howl) await W(2600);
       await speak('La nuit tombe sur le village. Tout le monde ferme les yeux.', 2600);
       await W(1500);
       let prot = null, victim = null, saved = false, poison = null;

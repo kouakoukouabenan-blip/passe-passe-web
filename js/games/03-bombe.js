@@ -139,18 +139,24 @@
         });
         const btn = el.q('#bombe-btn');
         let t0 = performance.now(); let n = 0; let lastNow = t0;
+        // Tic-tac enregistré en boucle, qui accélère ; sinon tic-tac synthétisé à chaque battement
+        let loop = null;
+        const stopLoop = () => { if (loop) { loop.stop(); loop = null; } };
         (function step() {
-          if (!el.alive()) return;
+          if (!el.alive()) return stopLoop();
           const now = performance.now();
           // Pause tant que la feuille « Quitter la partie ? » est ouverte
-          if (document.querySelector('.sheet-bg')) { t0 += now - lastNow; lastNow = now; setTimeout(step, 150); return; }
+          if (document.querySelector('.sheet-bg')) { stopLoop(); t0 += now - lastNow; lastNow = now; setTimeout(step, 150); return; }
           lastNow = now;
           const el2 = now - t0; const f = el2 / dur;
           if (f >= 1) {
+            stopLoop();
             App.sfx('boom'); App.vibe([400, 80, 500]);
             return res(cur);
           }
-          App.sfx(n++ % 2 ? 'tock' : 'tick');
+          if (!loop && App.hasSound('bombe')) loop = App.sfxLoop('bombe');
+          if (loop) loop.rate(1 + 0.9 * Math.pow(f, 1.35));
+          else App.sfx(n++ % 2 ? 'tock' : 'tick');
           btn.classList.remove('beat'); void btn.offsetWidth; btn.classList.add('beat');
           const iv = Math.max(110, 900 - 790 * Math.pow(f, 1.35));
           setTimeout(step, Math.min(iv, dur - el2 + 5));

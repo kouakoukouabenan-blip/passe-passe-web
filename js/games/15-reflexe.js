@@ -96,7 +96,7 @@
             idle();
           } else { await sleep(Math.max(0, rest)); if (phase !== 'wait') return res(); break; }
         }
-        sig.style.background = GREEN; sig.classList.add('go'); t0 = performance.now(); phase = 'go'; App.sfx('tick'); res();
+        sig.style.background = GREEN; sig.classList.add('go'); t0 = performance.now(); phase = 'go'; App.sfx('bip'); res();
       });
       const t = await waitTap(); if (!live()) return;
       if (phase === 'wait') { early = true; phase = 'pause'; }

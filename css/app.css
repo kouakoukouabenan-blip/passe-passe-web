@@ -220,3 +220,6 @@ canvas{touch-action:none}
 .share-how p{font-size:15px;color:var(--tx2)}.share-how p+p{margin-top:8px}.share-how b{color:var(--tx)}
 .ios-hint{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 6px 10px 12px;border-radius:14px;background:var(--c-soft);color:var(--tx);font-size:14px}
 .ios-hint>svg{color:var(--orange);flex:none}.ios-hint span{flex:1}
+.suspense{padding-top:8vh}
+.suspense-ic{width:120px;height:120px;margin:0 auto;border-radius:34px;display:grid;place-items:center;background:var(--c-soft);color:var(--c);animation:susp .32s ease-in-out infinite alternate}
+@keyframes susp{from{transform:scale(1) rotate(-4deg)}to{transform:scale(1.08) rotate(4deg)}}

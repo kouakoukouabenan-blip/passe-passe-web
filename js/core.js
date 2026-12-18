@@ -27,6 +27,14 @@
   App.sample = (a, n) => App.shuffle(a).slice(0, n);
   App.rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   App.wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Petit moment de suspense avant une révélation (roulement de tambour)
+  App.suspense = (o) => new Promise((res) => {
+    o = Object.assign({ icon: 'drum' }, o);
+    const on = S.settings.sound && App.hasSound && App.hasSound('roll');
+    App.screen({ color: o.color, title: o.title || '', center: true, back: false, body: `<div class="center suspense"><div class="suspense-ic">${App.icon(o.icon, 64)}</div><p class="mid mt">${App.esc(o.text || 'Et c’est…')}</p></div>` });
+    if (on) App.sfx('roll');
+    setTimeout(res, on ? 2600 : 900);
+  });
   /* Tire dans une liste sans répéter avant d'avoir tout vu (mémorisé entre les parties). */
   App.draw = function (key, arr) {
     if (!arr || !arr.length) return undefined;
@@ -91,9 +99,45 @@
     night: () => { tone(330, 1.2, 'sine', 0.16, 0, 220); tone(247, 1.4, 'sine', 0.12, 0.2, 165); },
     day: () => { tone(392, 0.4, 'triangle', 0.16); tone(523, 0.4, 'triangle', 0.16, 0.18); tone(659, 0.7, 'triangle', 0.18, 0.36); },
   };
-  App.sfx = (name) => { if (!S.settings.sound) return; try { SFX[name] && SFX[name](); } catch (e) {} };
+  // Bruitages enregistrés (www/sounds) : chargés au premier toucher ; sinon, sons synthétisés ci-dessus.
+  const FILES = { tick: 0.5, tap: 0.35, good: 0.8, bad: 0.8, skip: 0.9, start: 0.8, end: 0.8, boom: 0.9, bell: 0.8, win: 0.85, day: 0.8, roll: 0.8, loup: 0.85, bip: 0.45, bombe: 0.55 };
+  const ALIAS = { tock: ['tick', 0.82] };
+  const BUF = {}; let loading = false;
+  function loadSounds() {
+    const c = ac(); if (!c || loading) return; loading = true;
+    Object.keys(FILES).forEach((n) => {
+      fetch(`sounds/${n}.mp3`).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+        .then((a) => new Promise((ok, ko) => c.decodeAudioData(a, ok, ko)))
+        .then((b) => { BUF[n] = b; }).catch(() => {});
+    });
+  }
+  function play(n, rate, loop) {
+    const c = ac(); const b = BUF[n]; if (!c || !b) return null;
+    const s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = rate || 1;
+    if (loop) { s.loop = true; s.loopStart = 0.03; s.loopEnd = Math.max(0.1, b.duration - 0.03); }
+    const g = c.createGain(); g.gain.value = FILES[n] || 0.8; s.connect(g).connect(c.destination); s.start(); return { s, g };
+  }
+  App.sfx = (name) => {
+    if (!S.settings.sound) return;
+    if (!loading) loadSounds();
+    try {
+      const al = ALIAS[name];
+      if (play(al ? al[0] : name, al ? al[1] : 1)) return;
+      SFX[name] && SFX[name]();
+    } catch (e) {}
+  };
+  App.hasSound = (name) => !!BUF[name];
+  // Son en boucle (tic-tac de la bombe) : renvoie { rate(x), stop() }
+  App.sfxLoop = (name) => {
+    const nop = { rate() {}, stop() {} };
+    if (!S.settings.sound) return nop;
+    try {
+      const h = play(name, 1, true); if (!h) return nop;
+      return { rate(x) { try { h.s.playbackRate.value = x; } catch (e) {} }, stop() { try { const c = ac(); h.g.gain.setTargetAtTime(0, c.currentTime, 0.03); h.s.stop(c.currentTime + 0.2); } catch (e) {} } };
+    } catch (e) { return nop; }
+  };
   App.vibe = (p) => { if (!S.settings.vibe) return; try { navigator.vibrate && navigator.vibrate(p || 30); } catch (e) {} };
-  document.addEventListener('pointerdown', () => { if (S.settings.sound) ac(); }, { once: true });
+  document.addEventListener('pointerdown', () => { if (S.settings.sound) { ac(); loadSounds(); } }, { once: true });
 
   /* ======================= voix (meneur) ======================= */
   App.say = function (text) {
@@ -424,7 +468,7 @@
   App.settingsScreen = function () {
     const rows = [['sound', 'volume-2', 'Sons', 'Tic-tac, sonneries, explosions'], ['vibe', 'vibrate', 'Vibrations', 'Quand le temps est fini'], ['voice', 'audio-lines', 'Voix du meneur', 'Pour le Loup-garou et la lecture des histoires']];
     function render() {
-      App.screen({ title: 'Réglages', back: () => App.home(), body: `<div class="list">${rows.map(([k, ic, t, s]) => `<button class="item" data-act="sw" data-arg="${k}"><span class="av" style="background:var(--card2);color:var(--orange)">${App.icon(ic, 20)}</span><span class="tx"><b>${t}</b><small>${s}</small></span><span class="switch ${S.settings[k] ? 'on' : ''}"></span></button>`).join('')}<button class="item" data-act="share"><span class="av" style="background:var(--card2);color:var(--orange)">${App.icon('share-2', 20)}</span><span class="tx"><b>Partager l’appli</b><small>Code QR et lien, aussi pour iPhone</small></span>${App.icon('chevron-right', 20, 'dim')}</button><button class="item" data-act="decks"><span class="av" style="background:var(--card2);color:var(--orange)">${App.icon('rotate-ccw', 20)}</span><span class="tx"><b>Remettre les cartes à zéro</b><small>Les mots et questions déjà sortis pourront revenir</small></span></button></div><div class="sect">À propos</div><div class="card"><p style="font-family:var(--disp);font-weight:800;font-size:22px">Passe<span style="color:var(--orange)">-</span>passe</p><p class="muted mt" style="margin-top:6px">${App.games.length} jeux à jouer entre amis en se passant le téléphone.</p><p class="muted" style="margin-top:12px">Conception et réalisation : <b style="color:var(--tx)">Donatien Kouabenan</b><br>Une application ATIKAN</p><p class="dim" style="margin-top:12px;font-size:13px">Version ${App.VERSION}</p></div>` }, {
+      App.screen({ title: 'Réglages', back: () => App.home(), body: `<div class="list">${rows.map(([k, ic, t, s]) => `<button class="item" data-act="sw" data-arg="${k}"><span class="av" style="background:var(--card2);color:var(--orange)">${App.icon(ic, 20)}</span><span class="tx"><b>${t}</b><small>${s}</small></span><span class="switch ${S.settings[k] ? 'on' : ''}"></span></button>`).join('')}<button class="item" data-act="share"><span class="av" style="background:var(--card2);color:var(--orange)">${App.icon('share-2', 20)}</span><span class="tx"><b>Partager l’appli</b><small>Code QR et lien, aussi pour iPhone</small></span>${App.icon('chevron-right', 20, 'dim')}</button><button class="item" data-act="decks"><span class="av" style="background:var(--card2);color:var(--orange)">${App.icon('rotate-ccw', 20)}</span><span class="tx"><b>Remettre les cartes à zéro</b><small>Les mots et questions déjà sortis pourront revenir</small></span></button></div><div class="sect">À propos</div><div class="card"><p style="font-family:var(--disp);font-weight:800;font-size:22px">Passe<span style="color:var(--orange)">-</span>passe</p><p class="muted mt" style="margin-top:6px">${App.games.length} jeux à jouer entre amis en se passant le téléphone.</p><p class="muted" style="margin-top:12px">Conception et réalisation : <b style="color:var(--tx)">Donatien Kouabenan</b><br>Une application ATIKAN</p><p class="dim" style="margin-top:12px;font-size:13px">Bruitages : Pixabay. Icônes : Lucide.<br>Version ${App.VERSION}</p></div>` }, {
         sw: (k) => { S.settings[k] = !S.settings[k]; App.save(); if (k === 'voice' && S.settings.voice) App.say('La voix du meneur est activée.'); if (k === 'sound' && S.settings.sound) App.sfx('good'); render(); },
         share: () => App.shareScreen(() => App.settingsScreen()),
         decks: async () => { if (await App.confirm({ title: 'Remettre les cartes à zéro ?', text: 'Tous les mots et questions pourront ressortir.', ok: 'Remettre à zéro' })) { S.decks = {}; App.save(); App.toast('C’est fait'); } },
@@ -436,7 +480,7 @@
   /** Ajoute une feuille de style propre à un jeu (appelée une fois au chargement du fichier du jeu). */
   App.css = (txt) => { const st = document.createElement('style'); st.textContent = txt; document.head.appendChild(st); };
 
-  App.VERSION = '1.1';
+  App.VERSION = '1.2';
   App.LIEN = 'https://kouakoukouabenan-blip.github.io/passe-passe-web/';
 
   /* ======================= démarrage ======================= */

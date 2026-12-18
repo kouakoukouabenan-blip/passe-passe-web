@@ -55,6 +55,7 @@
         const out = await App.pickPlayer({ color: C, title: 'Qui est éliminé ?', sub: 'Mettez-vous d’accord, puis touchez le joueur', players: alive });
         alive = alive.filter((p) => p !== out);
         const wasImp = imps.includes(out);
+        await App.suspense({ color: C, title: `Manche ${m}`, text: `${out} était…` });
         if (wasImp) impAlive = impAlive.filter((p) => p !== out);
         App.sfx(wasImp ? 'good' : 'bad'); App.vibe(wasImp ? 40 : [60, 40, 60]);
         const citizensLeft = alive.length - impAlive.length;
