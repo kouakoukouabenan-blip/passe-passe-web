@@ -399,7 +399,7 @@
     const sc = (o.scores || []).slice(); if (!o.noRank) sc.sort((a, b) => b.pts - a.pts);
     const top = sc.length && !o.noRank ? sc.filter((s) => s.pts === sc[0].pts) : [];
     App.sfx('win');
-    const head = `<div class="podium pop">${App.icon(o.icon || 'trophy', 54)}<h1>${App.esc(o.title || (top.length === 1 ? `${top[0].nom} gagne !` : top.length > 1 ? 'Égalité !' : 'Fin de la partie'))}</h1>${o.sub ? `<p class="muted mt" style="margin-top:8px">${App.esc(o.sub)}</p>` : ''}</div>`;
+    const head = `<div class="podium pop">${App.icon(o.icon || 'trophy', 54)}<h1>${App.esc(o.title || (top.length === 1 ? `${top[0].nom}\u00a0gagne\u00a0!` : top.length > 1 ? 'Égalité !' : 'Fin de la partie'))}</h1>${o.sub ? `<p class="muted mt" style="margin-top:8px">${App.esc(o.sub)}</p>` : ''}</div>`;
     const rows = sc.map((s, i) => `<div class="score ${!o.noRank && s.pts === sc[0].pts ? 'first' : ''}"><span class="rk">${o.noRank ? '' : i + 1}</span><span class="nm">${App.esc(s.nom)}${s.sub ? `<small>${App.esc(s.sub)}</small>` : ''}</span><span class="pt">${App.esc(s.pts)}${o.unit ? `<small class="dim" style="font-size:13px;font-weight:600"> ${App.esc(o.unit === 'pts' && Math.abs(s.pts) <= 1 ? 'pt' : o.unit)}</small>` : ''}</span></div>`).join('');
     App.screen({ title: g ? g.nom : '', color: g && g.couleur, back: () => App.home(), backIcon: 'x', body: `${head}${o.html || ''}<div class="list">${rows}</div>${o.note ? `<p class="hint center mt">${App.esc(o.note)}</p>` : ''}`, footer: `${App.btn('Accueil', 'home', { cls: 'ghost', icon: 'house' })}${App.btn('Rejouer', 'again', { cls: 'primary', icon: 'rotate-ccw' })}` }, {
       home: () => App.home(),
@@ -416,7 +416,7 @@
     App.screen({ title: 'Partager Passe-passe', back: back || (() => App.home()), body: `<div class="share-qr pop">${svg}</div><p class="center muted mt">Fais scanner ce code par tes amis, ou envoie-leur le lien.</p><div class="share-link"><span>${App.esc(App.LIEN.replace('https://', ''))}</span></div><div class="row mt">${App.btn('Copier', 'copy', { cls: 'ghost', icon: 'copy' })}${App.btn('Envoyer', 'send', { cls: 'primary', icon: 'share-2' })}</div><div class="sect">Pour l’installer</div><div class="card share-how"><p><b>iPhone :</b> ouvre le lien dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».</p><p><b>Android :</b> ouvre le lien dans Chrome, puis « Installer l’application » dans le menu.</p></div>` }, {
       copy: async () => { try { await navigator.clipboard.writeText(App.LIEN); App.toast('Lien copié'); } catch (e) { App.toast(App.LIEN, 3000); } },
       send: async () => {
-        const data = { title: 'Passe-passe', text: 'Passe-passe : 16 jeux entre amis sur un seul téléphone.', url: App.LIEN };
+        const data = { title: 'Passe-passe', text: `Passe-passe : ${App.games.length} jeux entre amis sur un seul téléphone.`, url: App.LIEN };
         const SH = window.Capacitor?.Plugins?.Share;
         try { if (SH) await SH.share(Object.assign({ dialogTitle: 'Partager Passe-passe' }, data)); else if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(App.LIEN); App.toast('Lien copié'); } } catch (e) {}
       },
