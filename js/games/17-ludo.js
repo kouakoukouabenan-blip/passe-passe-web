@@ -66,21 +66,29 @@
 
   App.css(`
   .ludo .body{padding-top:4px}
-  .ludo-board{width:min(100%,58vh);margin:0 auto;aspect-ratio:1;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);background:#f6f1e7}
+  .ludo-board{width:min(100%,calc(100vh - 330px),58vh);margin:0 auto;aspect-ratio:1;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);background:#f6f1e7}
   .ludo-board svg{display:block;width:100%;height:100%}
   .ludo-pawn{transition:transform .14s ease-out;cursor:pointer}
   .ludo-pawn .ring{opacity:0}
   .ludo-pawn.can .ring{opacity:1;animation:ludoRing .8s ease-in-out infinite alternate}
   @keyframes ludoRing{from{stroke-width:.06}to{stroke-width:.16}}
-  .ludo-panel{display:flex;align-items:center;gap:14px;margin:14px auto 0;width:min(100%,58vh);background:var(--card);border-radius:20px;padding:12px 14px;border:2px solid transparent;transition:border-color .2s}
+  .ludo-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,calc(100vh - 330px),58vh);margin:0 auto}
+  .ludo-row.top{margin-bottom:10px}
+  .ludo-row.bot{margin-top:10px}
+  .ludo-seat{display:flex;align-items:center;gap:6px;min-height:92px;background:var(--card);border-radius:18px;padding:8px 8px 8px 12px;border:2px solid transparent;opacity:.4;transition:opacity .2s,border-color .2s}
+  .ludo-row.top .ludo-seat{transform:rotate(180deg)}
+  .ludo-seat.on{opacity:1;border-color:var(--sc)}
+  .ludo-seat.free{visibility:hidden}
   .ludo-who{flex:1;min-width:0}
-  .ludo-who b{display:flex;align-items:center;gap:8px;font-family:var(--disp);font-size:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ludo-who b i{width:14px;height:14px;border-radius:50%;flex:none}
-  .ludo-who small{display:block;color:var(--tx2);font-size:14px;margin-top:4px;min-height:19px}
-  .ludo-dice{width:76px;height:76px;flex:none;perspective:420px;border:0;background:none;padding:0;position:relative}
+  .ludo-who b{display:flex;align-items:center;gap:6px;font-family:var(--disp);font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ludo-who b i{width:11px;height:11px;border-radius:50%;flex:none;background:var(--sc)}
+  .ludo-who small{display:block;color:var(--tx2);font-size:13px;line-height:1.3;margin-top:4px}
+  .ludo-dslot{flex:none;width:70px;height:72px}
+  .ludo-seat:not(.on) .ludo-dslot{width:0}
+  .ludo-dice{width:70px;height:72px;flex:none;perspective:420px;border:0;background:none;padding:0;position:relative}
   .ludo-dice:disabled{cursor:default}
   .ludo-dice::after{content:'';position:absolute;left:12px;right:12px;bottom:-4px;height:10px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(4px)}
-  .ludo-cube{position:absolute;left:12px;top:10px;width:52px;height:52px;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.75,.25,1)}
+  .ludo-cube{position:absolute;left:9px;top:8px;width:52px;height:52px;transform-style:preserve-3d;transition:transform 1s cubic-bezier(.2,.75,.25,1)}
   .ludo-face{position:absolute;inset:0;border-radius:11px;background:linear-gradient(145deg,#ffffff,#e9e4da);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),inset -3px -4px 8px rgba(0,0,0,.08);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;backface-visibility:hidden}
   .ludo-face i{width:9px;height:9px;border-radius:50%;background:#1d1820;place-self:center;box-shadow:inset 0 1px 1px rgba(255,255,255,.25)}
   .ludo-face.f1 i{background:var(--c,#e5484d);width:12px;height:12px}
@@ -144,9 +152,15 @@
       let cur = 0; let sixes = 0; let phase = 'roll'; let val = 0; let turns = [1, 0, 0, 0]; let rot = [0, 0];
       let movable = [];
 
+      // Un coin par joueur : ceux du haut lisent à l'envers, le dé vient devant celui qui joue
+      const seatHtml = (camp) => {
+        const i = PL.findIndex((p) => p.camp === camp);
+        if (i < 0) return `<div class="ludo-seat free"></div>`;
+        return `<div class="ludo-seat" id="ls${camp}" style="--sc:${CAMPS[camp].c}"><div class="ludo-who"><b><i></i>${App.esc(PL[i].nom)}</b><small id="lm${camp}"></small></div><div class="ludo-dslot" id="ld${camp}"></div></div>`;
+      };
       const el = App.screen({
-        color: C, cls: 'ludo', title: o.title || 'Ludo', sub: 'Lancez le dé',
-        body: `<div class="ludo-board"><svg viewBox="0 0 15 15" id="lsvg">${boardSvg(seats)}<g id="lpawns">${pawns.map((p, i) => `<g class="ludo-pawn" data-act="pawn" data-arg="${i}" id="lp${i}"><circle class="ring" r=".52" fill="none" stroke="#1d1820"/><circle r=".4" cy=".07" fill="rgba(0,0,0,.28)"/><circle r=".38" fill="${CAMPS[p.camp].c}" stroke="#fff" stroke-width=".09"/><circle r=".17" fill="${CAMPS[p.camp].d}" opacity=".55"/></g>`).join('')}</g></svg></div><div class="ludo-panel" id="lpanel"><div class="ludo-who"><b id="lwho"></b><small id="lmsg"></small></div>${diceHtml()}</div>`,
+        color: C, cls: 'ludo', title: o.title || 'Ludo', sub: 'Le dé roule devant le joueur',
+        body: `<div class="ludo-row top">${seatHtml(0)}${seatHtml(1)}</div><div class="ludo-board"><svg viewBox="0 0 15 15" id="lsvg">${boardSvg(seats)}<g id="lpawns">${pawns.map((p, i) => `<g class="ludo-pawn" data-act="pawn" data-arg="${i}" id="lp${i}"><circle class="ring" r=".52" fill="none" stroke="#1d1820"/><circle r=".4" cy=".07" fill="rgba(0,0,0,.28)"/><circle r=".38" fill="${CAMPS[p.camp].c}" stroke="#fff" stroke-width=".09"/><circle r=".17" fill="${CAMPS[p.camp].d}" opacity=".55"/></g>`).join('')}</g></svg></div><div class="ludo-row bot">${seatHtml(3)}${seatHtml(2)}</div><div hidden id="lstash">${diceHtml()}</div>`,
       }, {
         roll: () => { if (phase === 'roll' && !PL[cur].bot) roll(); },
         pawn: (i) => { if (phase === 'move' && !PL[cur].bot && movable.includes(+i)) move(+i); },
@@ -170,11 +184,11 @@
 
       function header(msg) {
         const p = PL[cur]; const cp = CAMPS[p.camp];
-        q('#lwho').innerHTML = `<i style="background:${cp.c}"></i>${App.esc(p.nom)}`;
-        q('#lmsg').textContent = msg || '';
-        q('#lpanel').style.borderColor = cp.c;
-        q('#ldice').style.setProperty('--c', cp.c);
-        const sb = el.q('.bar .tt small'); if (sb) sb.textContent = `${cp.nom} joue`;
+        el.qa('.ludo-seat').forEach((n) => n.classList.toggle('on', n.id === `ls${p.camp}`));
+        PL.forEach((x) => { const m = q(`#lm${x.camp}`); if (m) m.textContent = x === p ? msg || '' : ''; });
+        const d = q('#ldice'); const slot = q(`#ld${p.camp}`);
+        if (d.parentNode !== slot) slot.appendChild(d);
+        d.style.setProperty('--c', cp.c);
       }
 
       function setDice(n) {

@@ -480,7 +480,7 @@
   /** Ajoute une feuille de style propre à un jeu (appelée une fois au chargement du fichier du jeu). */
   App.css = (txt) => { const st = document.createElement('style'); st.textContent = txt; document.head.appendChild(st); };
 
-  App.VERSION = '1.3';
+  App.VERSION = '1.4';
   App.LIEN = 'https://kouakoukouabenan-blip.github.io/passe-passe-web/';
 
   /* ======================= démarrage ======================= */
