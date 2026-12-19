@@ -155,7 +155,7 @@
       const crown = App.icon('crown', 16);
       const seat = (p) => `<div class="dm-seat ${p === 1 ? 'top' : ''}" id="ds${p}"><span class="dm-chip ${p ? 'b' : 'w'}"></span><div class="dm-who"><b>${App.esc(PL[p].nom)}</b><small id="dmm${p}"></small></div><div class="dm-count"><b id="dc${p}">20</b><small>pièces</small></div></div>`;
       const el = App.screen({
-        color: C, cls: `dames ${o.flat ? 'flat' : ''}`, title: o.title || 'Dames', sub: 'Blancs en bas, noirs en haut',
+        color: C, cls: `dames ${o.flat ? 'flat' : ''}`, title: o.title || 'Dames', sub: o.sub || 'Blancs en bas, noirs en haut', back: o.back,
         body: `${seat(1)}<div class="dm-board" id="dboard"></div>${seat(0)}`,
       }, { sq: (i) => tap(+i) });
       const q = (s) => el.q(s);
@@ -257,4 +257,5 @@
   }
 
   App.damesRules = { start, moves, apply, caps, count }; // pour les tests
+  App.damesGame = game;
 })();

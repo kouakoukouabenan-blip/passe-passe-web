@@ -133,7 +133,7 @@
       const hole = (i) => `<button class="aw-hole" data-act="hole" data-arg="${i}" id="ah${i}" aria-label="Trou ${i + 1}"></button>`;
       const seat = (p) => `<div class="aw-seat ${p === 1 ? 'top' : ''}" id="as${p}"><div class="aw-who"><b>${App.esc(PL[p].nom)}</b><small id="am${p}"></small></div><div class="aw-store"><b id="ag${p}">0</b><small>graines</small></div></div>`;
       const el = App.screen({
-        color: C, cls: `awale ${o.flat ? 'flat' : ''}`, title: o.title || 'Awalé', sub: 'Chacun joue la rangée de son côté',
+        color: C, cls: `awale ${o.flat ? 'flat' : ''}`, title: o.title || 'Awalé', sub: o.sub || 'Chacun joue la rangée de son côté', back: o.back,
         body: `${seat(1)}<div class="aw-board"><div class="aw-row top">${[11, 10, 9, 8, 7, 6].map(hole).join('')}</div><div class="aw-row">${[0, 1, 2, 3, 4, 5].map(hole).join('')}</div></div>${seat(0)}`,
       }, {
         hole: (i) => { i = +i; if (busy || PL[st.turn].bot || !own(st.turn, i)) return; if (!legal(st.b, st.turn).includes(i)) { App.sfx('bad'); msg(st.b[i] ? 'Ce coup ne lui donne aucune graine' : 'Ce trou est vide'); return; } go(i); },
@@ -222,4 +222,5 @@
   }
 
   App.awaleRules = { sow, captures, legal, play, ended }; // pour les tests
+  App.awaleGame = game;
 })();
