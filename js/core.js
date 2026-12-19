@@ -400,7 +400,7 @@
     const top = sc.length && !o.noRank ? sc.filter((s) => s.pts === sc[0].pts) : [];
     App.sfx('win');
     const head = `<div class="podium pop">${App.icon(o.icon || 'trophy', 54)}<h1>${App.esc(o.title || (top.length === 1 ? `${top[0].nom}\u00a0gagne\u00a0!` : top.length > 1 ? 'Égalité !' : 'Fin de la partie'))}</h1>${o.sub ? `<p class="muted mt" style="margin-top:8px">${App.esc(o.sub)}</p>` : ''}</div>`;
-    const rows = sc.map((s, i) => `<div class="score ${!o.noRank && s.pts === sc[0].pts ? 'first' : ''}"><span class="rk">${o.noRank ? '' : i + 1}</span><span class="nm">${App.esc(s.nom)}${s.sub ? `<small>${App.esc(s.sub)}</small>` : ''}</span><span class="pt">${App.esc(s.pts)}${o.unit ? `<small class="dim" style="font-size:13px;font-weight:600"> ${App.esc(o.unit === 'pts' && Math.abs(s.pts) <= 1 ? 'pt' : o.unit)}</small>` : ''}</span></div>`).join('');
+    const rows = sc.map((s, i) => `<div class="score ${!o.noRank && s.pts === sc[0].pts ? 'first' : ''}"><span class="rk">${o.noRank ? '' : i + 1}</span><span class="nm">${App.esc(s.nom)}${s.sub ? `<small>${App.esc(s.sub)}</small>` : ''}</span><span class="pt">${App.esc(s.pts)}${o.unit ? `<small class="dim" style="font-size:13px;font-weight:600"> ${App.esc(Math.abs(s.pts) <= 1 && /s$/.test(o.unit) ? o.unit.slice(0, -1) : o.unit)}</small>` : ''}</span></div>`).join('');
     App.screen({ title: g ? g.nom : '', color: g && g.couleur, back: () => App.home(), backIcon: 'x', body: `${head}${o.html || ''}<div class="list">${rows}</div>${o.note ? `<p class="hint center mt">${App.esc(o.note)}</p>` : ''}`, footer: `${App.btn('Accueil', 'home', { cls: 'ghost', icon: 'house' })}${App.btn('Rejouer', 'again', { cls: 'primary', icon: 'rotate-ccw' })}` }, {
       home: () => App.home(),
       again: () => { if (g) App.setupGame(g, App.conf); else App.home(); },
@@ -480,7 +480,7 @@
   /** Ajoute une feuille de style propre à un jeu (appelée une fois au chargement du fichier du jeu). */
   App.css = (txt) => { const st = document.createElement('style'); st.textContent = txt; document.head.appendChild(st); };
 
-  App.VERSION = '1.5';
+  App.VERSION = '1.6';
   App.LIEN = 'https://kouakoukouabenan-blip.github.io/passe-passe-web/';
 
   /* ======================= démarrage ======================= */
