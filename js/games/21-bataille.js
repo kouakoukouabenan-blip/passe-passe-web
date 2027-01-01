@@ -60,7 +60,7 @@
   .bn-ship.sunk{text-decoration:line-through;opacity:.5}
   .bn-tools{display:flex;gap:8px;margin-top:4px}
   .bn-tools .btn{flex:1}
-  .bn-own{margin-top:12px}
+  .bn-own{margin-top:12px}.bn-own:empty{display:none}
   `);
 
   const flame = () => App.icon('flame', 16);
@@ -185,7 +185,7 @@
         fleet: () => {
           if (done) return;
           shown = !shown; App.sfx('tap'); own();
-          el.q(shown ? '#bown' : '.bn-head').scrollIntoView({ block: shown ? 'end' : 'start' });
+          const b = el.q('.body'); b.scrollTop = shown ? b.scrollHeight : 0;
         },
         shoot: (i) => {
           if (done) return; i = +i;
