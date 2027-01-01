@@ -16,7 +16,7 @@
       'Chacun à son tour place ses bateaux sur sa grille, sans que l’autre regarde. Choisis un bateau, son sens, puis touche une case. « Au hasard » les place tout seul.',
       'Ensuite, à ton tour, touche une case de la mer d’en face pour tirer.',
       'À l’eau : rien. Touché : tu as trouvé un bout de bateau. Coulé : toutes ses cases sont touchées.',
-      'Après chaque tir, passe le téléphone. Ta propre flotte est affichée en petit, avec les tirs de l’adversaire.',
+      'Après chaque tir, passe le téléphone. Ta propre flotte reste cachée : touche « Voir ma flotte » pour regarder tes bateaux et les tirs reçus, puis touche encore pour la cacher.',
       'Le premier qui coule toute la flotte adverse gagne.',
     ],
     options: [
@@ -174,8 +174,19 @@
   function shootScreen(o) {
     return new Promise((res) => {
       let done = false;
-      const body = () => `<div class="bn-head"><b>Mer de ${App.esc(o.foe)}</b><small>${o.count} tir${o.count > 1 ? 's' : ''}</small></div>${targetHtml(o.N, o.foeFleet, o.foeShots, o.last, !done)}<p class="bn-msg ${o.cls || ''}" id="bm">${App.esc(o.msg || 'Touche une case pour tirer')}</p>${fleetList(o.foeFleet, o.foeShots)}${o.myFleet ? `<div class="bn-own"><div class="bn-head"><b>Ta flotte</b><small>${o.myLast != null ? `Son dernier tir : ${COLS[o.myLast % o.N]}${Math.floor(o.myLast / o.N) + 1}` : ''}</small></div>${ownHtml(o.N, o.myFleet, o.myShots, o.myLast)}</div>` : ''}`;
+      const body = () => `<div class="bn-head"><b>Mer de ${App.esc(o.foe)}</b><small>${o.count} tir${o.count > 1 ? 's' : ''}</small></div>${targetHtml(o.N, o.foeFleet, o.foeShots, o.last, !done)}<p class="bn-msg ${o.cls || ''}" id="bm">${App.esc(o.msg || 'Touche une case pour tirer')}</p>${fleetList(o.foeFleet, o.foeShots)}<div class="bn-own" id="bown"></div>`;
+      // Sa propre flotte n'est dans la page que pendant qu'on la regarde : cachée à chaque nouveau tour et dès qu'on tire.
+      let shown = false;
+      const own = () => {
+        el.q('#bown').innerHTML = shown ? `<div class="bn-head"><b>Ta flotte</b><small>${o.myLast != null ? `Son dernier tir : ${COLS[o.myLast % o.N]}${Math.floor(o.myLast / o.N) + 1}` : ''}</small></div>${ownHtml(o.N, o.myFleet, o.myShots, o.myLast)}` : '';
+        el.q('.foot').innerHTML = App.btn(shown ? 'Cacher ma flotte' : 'Voir ma flotte', 'fleet', { cls: 'ghost wide', icon: shown ? 'eye-off' : 'eye', disabled: done });
+      };
       const el = App.screen({ color: C, cls: 'bn', title: o.title || o.me, sub: o.sub || `À ${o.me} de tirer`, body: body() }, {
+        fleet: () => {
+          if (done) return;
+          shown = !shown; App.sfx('tap'); own();
+          el.q(shown ? '#bown' : '.bn-head').scrollIntoView({ block: shown ? 'end' : 'start' });
+        },
         shoot: (i) => {
           if (done) return; i = +i;
           const r = fire(o.foeFleet, o.foeShots, i); if (!r) return;
@@ -183,10 +194,11 @@
           o.msg = r.r === 'sunk' ? `Coulé ! ${r.ship.nom}` : RES[r.r]; o.cls = r.r === 'miss' ? 'miss' : 'hit';
           App.sfx(r.r === 'miss' ? 'skip' : 'boom'); if (r.r !== 'miss') App.vibe(r.r === 'sunk' ? [60, 40, 120] : 50);
           if (r.r === 'sunk') setTimeout(() => App.sfx('good'), 450);
-          el.q('.body').innerHTML = body();
+          shown = false; el.q('.body').innerHTML = body(); own();
           setTimeout(() => { if (el.alive()) res(r); }, o.fast ? 250 : 1300);
         },
       });
+      own();
     });
   }
 
